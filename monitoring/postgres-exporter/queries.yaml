@@ -1,0 +1,33 @@
+# Extra queries for postgres_exporter (--extend.query-path).
+# Connection pool, transactions and cache hit ratio already come from the
+# exporter's built-in pg_stat_database / pg_stat_activity collectors —
+# this file only adds what pg_stat_statements uniquely provides: slow queries.
+
+pg_stat_statements:
+  query: |
+    SELECT
+      LEFT(query, 200) AS query,
+      calls,
+      round(total_exec_time::numeric, 2) AS total_exec_time_ms,
+      round(mean_exec_time::numeric, 2) AS mean_exec_time_ms,
+      rows
+    FROM pg_stat_statements
+    WHERE query NOT ILIKE '%pg_stat_statements%'
+    ORDER BY mean_exec_time DESC
+    LIMIT 20
+  metrics:
+    - query:
+        usage: "LABEL"
+        description: "Texto (truncado) de la consulta"
+    - calls:
+        usage: "COUNTER"
+        description: "Número de veces ejecutada"
+    - total_exec_time_ms:
+        usage: "GAUGE"
+        description: "Tiempo total de ejecución (ms)"
+    - mean_exec_time_ms:
+        usage: "GAUGE"
+        description: "Tiempo promedio de ejecución (ms) — indicador clave de queries lentas"
+    - rows:
+        usage: "COUNTER"
+        description: "Filas totales devueltas/afectadas"
